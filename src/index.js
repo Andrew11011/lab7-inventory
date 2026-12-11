@@ -6,13 +6,15 @@ const express = require('express');
 const { Command } = require('commander');
 const db = require('./db');
 
+const { methodNotAllowed } = require('./helpers');
+
 const program = new Command();
 
 program
   .helpOption('--help', 'Display help for command')
-  .requiredOption('-h, --host <host>', 'Server host address')
-  .requiredOption('-p, --port <port>', 'Server port')
-  .requiredOption('-c, --cache <path>', 'Directory for storing photos');
+  .requiredOption('--host <host>', 'Server host address')
+  .requiredOption('--port <port>', 'Server port')
+  .requiredOption('--cache <path>', 'Directory for storing photos');
 
 program.parse(process.argv);
 
@@ -34,6 +36,42 @@ const app = express();
 const openapiPath = path.join(__dirname, '..', 'openapi.yaml');
 const swaggerSpec = YAML.parse(fs.readFileSync(openapiPath, 'utf8'));
 app.use('/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+const publicDir = path.join(__dirname, '..', 'public');
+
+app.route('/RegisterForm.html')
+  .get((req, res) => res.sendFile(path.join(publicDir, 'RegisterForm.html')))
+  .all(methodNotAllowed(['GET']));
+
+app.route('/SearchForm.html')
+  .get((req, res) => res.sendFile(path.join(publicDir, 'SearchForm.html')))
+  .all(methodNotAllowed(['GET']));
+
+// Сюди далі підключимо маршрути /items і /search
+
+app.use((req, res) => {
+  res.status(404).json({ error: 'Not found' });
+});
+
+app.use((err, req, res, next) => {
+  if (err.type === 'entity.parse.failed') {
+    return res.status(400).json({ error: 'Invalid JSON body' });
+  }
+  if (err.name === 'MulterError') {
+    const message =
+      err.code === 'LIMIT_FILE_SIZE'
+        ? 'Photo file size exceeds 5 MB limit'
+        : err.message;
+    return res.status(400).json({ error: message });
+  }
+  if (err.status) {
+    return res.status(err.status).json({ error: err.message });
+  }
+  console.error(err);
+  return res.status(500).json({ error: 'Internal server error' });
+});
 
 async function start() {
   try {
