@@ -1,6 +1,6 @@
 const express = require('express');
 const db = require('../db');
-const { formatItem, methodNotAllowed } = require('../helpers');
+const { formatItem, methodNotAllowed, parsePositiveInt } = require('../helpers');
 const { createUpload, removeFileSafe } = require('../upload');
 
 function createItemsRouter(photoDir) {
@@ -9,6 +9,10 @@ function createItemsRouter(photoDir) {
 
   router
     .route('/')
+    .get(async (req, res) => {
+      const rows = await db.any('SELECT * FROM items ORDER BY id ASC');
+      return res.json(rows.map((row) => formatItem(row)));
+    })
     .post(upload.single('photo'), async (req, res, next) => {
       const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
       const description =
@@ -39,7 +43,24 @@ function createItemsRouter(photoDir) {
         return next(err);
       }
     })
-    .all(methodNotAllowed(['POST']));
+    .all(methodNotAllowed(['GET', 'POST']));
+
+  router
+    .route('/:id')
+    .get(async (req, res) => {
+      const id = parsePositiveInt(req.params.id);
+      if (!id) {
+        return res.status(400).json({ error: 'Invalid item id' });
+      }
+
+      const row = await db.oneOrNone('SELECT * FROM items WHERE id = $1', [id]);
+      if (!row) {
+        return res.status(404).json({ error: 'Item not found' });
+      }
+
+      return res.json(formatItem(row));
+    })
+    .all(methodNotAllowed(['GET']));
 
   return router;
 }
