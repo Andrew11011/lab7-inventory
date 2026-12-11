@@ -1,3 +1,5 @@
+const fs = require('fs');
+const path = require('path');
 const express = require('express');
 const db = require('../db');
 const { formatItem, methodNotAllowed, parsePositiveInt } = require('../helpers');
@@ -112,6 +114,73 @@ function createItemsRouter(photoDir) {
       return res.json(formatItem(updated));
     })
     .all(methodNotAllowed(['GET', 'PATCH']));
+
+  router
+    .route('/:id/photo')
+    .get(async (req, res) => {
+      const id = parsePositiveInt(req.params.id);
+      if (!id) {
+        return res.status(400).json({ error: 'Invalid item id' });
+      }
+
+      const row = await db.oneOrNone(
+        'SELECT photo_filename, photo_mimetype FROM items WHERE id = $1',
+        [id]
+      );
+      if (!row) {
+        return res.status(404).json({ error: 'Item not found' });
+      }
+      if (!row.photo_filename) {
+        return res.status(404).json({ error: 'Photo not found' });
+      }
+
+      const filePath = path.join(photoDir, row.photo_filename);
+      if (!fs.existsSync(filePath)) {
+        return res.status(404).json({ error: 'Photo file not found' });
+      }
+
+      return res.type(row.photo_mimetype).sendFile(filePath);
+    })
+    .put(upload.single('photo'), async (req, res, next) => {
+      const id = parsePositiveInt(req.params.id);
+      if (!id) {
+        await removeFileSafe(req.file?.path);
+        return res.status(400).json({ error: 'Invalid item id' });
+      }
+
+      if (!req.file) {
+        return res.status(400).json({ error: 'Photo file is required' });
+      }
+
+      try {
+        const existing = await db.oneOrNone(
+          'SELECT id, photo_filename FROM items WHERE id = $1',
+          [id]
+        );
+        if (!existing) {
+          await removeFileSafe(req.file.path);
+          return res.status(404).json({ error: 'Item not found' });
+        }
+
+        const updated = await db.one(
+          `UPDATE items
+           SET photo_filename = $1, photo_mimetype = $2
+           WHERE id = $3
+           RETURNING *`,
+          [req.file.filename, req.file.mimetype, id]
+        );
+
+        if (existing.photo_filename) {
+          await removeFileSafe(path.join(photoDir, existing.photo_filename));
+        }
+
+        return res.json(formatItem(updated));
+      } catch (err) {
+        await removeFileSafe(req.file.path);
+        return next(err);
+      }
+    })
+    .all(methodNotAllowed(['GET', 'PUT']));
 
   return router;
 }
