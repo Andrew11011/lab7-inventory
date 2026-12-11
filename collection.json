@@ -116,9 +116,9 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Status 201', () => pm.response.to.have.status(201));",
-                  "const data = pm.response.json();",
-                  "pm.collectionVariables.set('itemId', String(data.id));",
-                  "pm.test('Location header matches created item', () => pm.expect(pm.response.headers.get('Location')).to.eql(`/items/${data.id}`));"
+                  "const resBody = pm.response.json();",
+                  "pm.collectionVariables.set('itemId', String(resBody.id));",
+                  "pm.test('Location header matches created item', () => pm.expect(pm.response.headers.get('Location')).to.eql(`/items/${resBody.id}`));"
                 ]
               }
             }
@@ -144,9 +144,9 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Status 201', () => pm.response.to.have.status(201));",
-                  "const data = pm.response.json();",
-                  "pm.collectionVariables.set('noPhotoItemId', String(data.id));",
-                  "pm.test('photoUrl is null', () => pm.expect(data.photoUrl).to.eql(null));"
+                  "const resBody = pm.response.json();",
+                  "pm.collectionVariables.set('noPhotoItemId', String(resBody.id));",
+                  "pm.test('photoUrl is null', () => pm.expect(resBody.photoUrl).to.eql(null));"
                 ]
               }
             }
