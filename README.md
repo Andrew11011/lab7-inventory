@@ -7,7 +7,7 @@
 1. Клонуйте репозиторій та перейдіть у директорію проєкту:
    ```bash
    git clone https://github.com/Andrew11011/lab7-inventory.git
-   cd lab7
+   cd lab7-inventory
    ```
 
 2. Створіть файл `.env` на основі зразка та за потреби змініть значення (зокрема пароль БД):
@@ -20,7 +20,11 @@
    docker compose up --build
    ```
 
-4. Після запуску сервіс доступний за адресою `http://localhost:8000` (або іншим портом, вказаним у `SERVER_PORT` у `.env`).
+4. Після запуску сервіс доступний за адресою `http://localhost:3000` (або іншим портом, вказаним у `SERVER_PORT` у `.env`):
+   - Інтерактивна документація Swagger UI: `http://localhost:3000/docs`
+   - Форма реєстрації: `http://localhost:3000/RegisterForm.html`
+   - Форма пошуку: `http://localhost:3000/SearchForm.html`
+   - Колекція запитів Postman для імпорту: `collection.json` у корені репозиторію.
 
 ## Специфікація API
 
