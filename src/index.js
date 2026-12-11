@@ -19,6 +19,8 @@ program.parse(process.argv);
 const options = program.opts();
 const host = options.host;
 const port = Number(options.port);
+const YAML = require('yaml');
+const swaggerUi = require('swagger-ui-express');
 
 if (!Number.isInteger(port) || port < 1 || port > 65535) {
   console.error(`Error: invalid port "${options.port}". Port must be an integer between 1 and 65535.`);
@@ -29,6 +31,9 @@ const photoDir = path.resolve(options.cache);
 fs.mkdirSync(photoDir, { recursive: true });
 
 const app = express();
+const openapiPath = path.join(__dirname, '..', 'openapi.yaml');
+const swaggerSpec = YAML.parse(fs.readFileSync(openapiPath, 'utf8'));
+app.use('/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
 async function start() {
   try {

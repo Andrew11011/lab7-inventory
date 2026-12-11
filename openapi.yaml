@@ -1,0 +1,176 @@
+openapi: 3.1.0
+info:
+  title: Inventory Service API
+  version: 1.0.0
+servers:
+  - url: /
+
+components:
+  schemas:
+    Item:
+      type: object
+      required: [id, name, description, photoUrl, createdAt]
+      properties:
+        id: { type: integer, example: 1 }
+        name: { type: string, example: Проєктор Epson }
+        description: { type: string, example: Аудиторія 305 }
+        photoUrl: { type: [string, "null"], example: /items/1/photo }
+        createdAt: { type: string, format: date-time }
+    SearchItem:
+      type: object
+      required: [id, name, description, createdAt]
+      properties:
+        id: { type: integer, example: 1 }
+        name: { type: string, example: Проєктор Epson }
+        description: { type: string, example: Аудиторія 305 }
+        photoUrl: { type: [string, "null"], example: /items/1/photo }
+        createdAt: { type: string, format: date-time }
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string, example: Item not found }
+
+  parameters:
+    Id: { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+
+  responses:
+    E400: { description: Некоректні дані, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    E404: { description: Не знайдено, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    E405:
+      description: Метод не підтримується
+      headers: { Allow: { schema: { type: string } } }
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+paths:
+  /RegisterForm.html:
+    get:
+      summary: HTML-форма реєстрації
+      tags: [Forms]
+      responses:
+        "200": { description: HTML-сторінка, content: { text/html: { schema: { type: string } } } }
+        "405": { $ref: "#/components/responses/E405" }
+
+  /SearchForm.html:
+    get:
+      summary: HTML-форма пошуку
+      tags: [Forms]
+      responses:
+        "200": { description: HTML-сторінка, content: { text/html: { schema: { type: string } } } }
+        "405": { $ref: "#/components/responses/E405" }
+
+  /items:
+    get:
+      summary: Перелік усіх речей
+      tags: [Items]
+      responses:
+        "200": { description: Список речей, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Item" } } } } }
+        "405": { $ref: "#/components/responses/E405" }
+    post:
+      summary: Зареєструвати нову річ
+      tags: [Items]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+                description: { type: string }
+                photo: { type: string, format: binary }
+      responses:
+        "201":
+          description: Річ створено
+          headers: { Location: { schema: { type: string, example: /items/1 } } }
+          content: { application/json: { schema: { $ref: "#/components/schemas/Item" } } }
+        "400": { $ref: "#/components/responses/E400" }
+        "405": { $ref: "#/components/responses/E405" }
+
+  /items/{id}:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      summary: Отримати одну річ
+      tags: [Items]
+      responses:
+        "200": { description: Дані про річ, content: { application/json: { schema: { $ref: "#/components/schemas/Item" } } } }
+        "400": { $ref: "#/components/responses/E400" }
+        "404": { $ref: "#/components/responses/E404" }
+        "405": { $ref: "#/components/responses/E405" }
+    patch:
+      summary: Змінити назву та/або опис
+      tags: [Items]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string, minLength: 1 }
+                description: { type: string }
+      responses:
+        "200": { description: Оновлена річ, content: { application/json: { schema: { $ref: "#/components/schemas/Item" } } } }
+        "400": { $ref: "#/components/responses/E400" }
+        "404": { $ref: "#/components/responses/E404" }
+        "405": { $ref: "#/components/responses/E405" }
+    delete:
+      summary: Видалити річ
+      tags: [Items]
+      responses:
+        "204": { description: Видалено без тіла }
+        "400": { $ref: "#/components/responses/E400" }
+        "404": { $ref: "#/components/responses/E404" }
+        "405": { $ref: "#/components/responses/E405" }
+
+  /items/{id}/photo:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      summary: Отримати фото речі
+      tags: [Photos]
+      responses:
+        "200":
+          description: Зображення
+          content:
+            image/*: { schema: { type: string, format: binary } }
+        "400": { $ref: "#/components/responses/E400" }
+        "404": { $ref: "#/components/responses/E404" }
+        "405": { $ref: "#/components/responses/E405" }
+    put:
+      summary: Замінити фото речі
+      tags: [Photos]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [photo]
+              properties:
+                photo: { type: string, format: binary }
+      responses:
+        "200": { description: Фото оновлено, content: { application/json: { schema: { $ref: "#/components/schemas/Item" } } } }
+        "400": { $ref: "#/components/responses/E400" }
+        "404": { $ref: "#/components/responses/E404" }
+        "405": { $ref: "#/components/responses/E405" }
+
+  /search:
+    post:
+      summary: Знайти річ через форму пошуку
+      tags: [Search]
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [id]
+              properties:
+                id: { type: integer, minimum: 1 }
+                includePhoto: { type: string, enum: ["on"] }
+      responses:
+        "200": { description: Знайдена річ, content: { application/json: { schema: { $ref: "#/components/schemas/SearchItem" } } } }
+        "400": { $ref: "#/components/responses/E400" }
+        "404": { $ref: "#/components/responses/E404" }
+        "405": { $ref: "#/components/responses/E405" }
