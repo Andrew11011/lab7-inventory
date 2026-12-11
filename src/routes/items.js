@@ -113,7 +113,27 @@ function createItemsRouter(photoDir) {
 
       return res.json(formatItem(updated));
     })
-    .all(methodNotAllowed(['GET', 'PATCH']));
+    .delete(async (req, res) => {
+      const id = parsePositiveInt(req.params.id);
+      if (!id) {
+        return res.status(400).json({ error: 'Invalid item id' });
+      }
+
+      const deleted = await db.oneOrNone(
+        'DELETE FROM items WHERE id = $1 RETURNING photo_filename',
+        [id]
+      );
+      if (!deleted) {
+        return res.status(404).json({ error: 'Item not found' });
+      }
+
+      if (deleted.photo_filename) {
+        await removeFileSafe(path.join(photoDir, deleted.photo_filename));
+      }
+
+      return res.status(204).end();
+    })
+    .all(methodNotAllowed(['GET', 'PATCH', 'DELETE']));
 
   router
     .route('/:id/photo')

@@ -6,6 +6,7 @@ const express = require('express');
 const { Command } = require('commander');
 const db = require('./db');
 const createItemsRouter = require('./routes/items');
+const searchRouter = require('./routes/search');
 
 const { methodNotAllowed } = require('./helpers');
 
@@ -51,6 +52,7 @@ app.route('/SearchForm.html')
   .all(methodNotAllowed(['GET']));
 
 app.use('/items', createItemsRouter(photoDir));
+app.use('/search', searchRouter);
 
 app.use((req, res) => {
   res.status(404).json({ error: 'Not found' });
